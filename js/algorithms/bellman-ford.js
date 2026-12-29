@@ -1,2 +1,69 @@
 import { setup, record, finish } from '../core/path-utils.js';
-export function bellmanFord(graph, start, goal, _heuristic, trace = true) { const s = setup(graph, start, goal, trace), edges = graph.edges(); for (let round = 1; round < graph.nodes.size; round++) { let changed = false; for (const { from, to, weight } of edges) { const base = s.distance.get(from); if (base === undefined) continue; s.explored.add(from); s.relaxations++; if (base + weight < (s.distance.get(to) ?? Infinity)) { s.distance.set(to, base + weight); s.parent.set(to, from); changed = true; s.operations++; record(s, 'relax', to, () => [], `第 ${round} 輪：${from} → ${to} = ${base + weight}`); } } if (!changed) break; } const affected = new Set(); for (const { from, to, weight } of edges) if (s.distance.has(from) && s.distance.get(from) + weight < (s.distance.get(to) ?? Infinity)) affected.add(to); const reachableCycle = affected.size > 0; const pending = [...affected]; while (pending.length) for (const e of graph.neighbors(pending.pop())) if (!affected.has(e.to)) { affected.add(e.to); pending.push(e.to); } const affectsGoal = affected.has(s.goal, _heuristic, trace = true); const result = finish(graph, s, 'bellman-ford', affectsGoal ? 'negative-cycle' : 'ok'); result.reachableNegativeCycle = reachableCycle; result.affectsGoal = affectsGoal; result.negativeCycleNodes = [...affected]; if (reachableCycle && !affectsGoal) result.status = result.found ? 'cycle-elsewhere' : 'unreachable-cycle-elsewhere'; return result; }
+
+function hasUnreachableCycle(graph, edges, reachable) {
+  const distances = new Map([...graph.nodes.keys()].filter(id => !reachable.has(id)).map(id => [id, 0]));
+  const candidates = edges.filter(edge => distances.has(edge.from) && distances.has(edge.to));
+  if (!candidates.some(edge => edge.weight < 0)) return false;
+  // 以零成本虛擬起點覆蓋不可達子圖；不改寫從原起點算出的距離。
+  for (let round = 1; round <= distances.size; round++) {
+    let changed = false;
+    for (const { from, to, weight } of candidates) {
+      const next = distances.get(from) + weight;
+      if (next >= distances.get(to)) continue;
+      distances.set(to, next);
+      changed = true;
+    }
+    if (!changed) return false;
+  }
+  return true;
+}
+
+export function bellmanFord(graph, start, goal, _heuristic, trace = true) {
+  const state = setup(graph, start, goal, trace);
+  const edges = graph.edges();
+  for (let round = 1; round < graph.nodes.size; round++) {
+    let changed = false;
+    for (const { from, to, weight } of edges) {
+      const base = state.distance.get(from);
+      if (base === undefined) continue;
+      state.explored.add(from);
+      state.relaxations++;
+      const next = base + weight;
+      if (next >= (state.distance.get(to) ?? Infinity)) continue;
+      state.distance.set(to, next);
+      state.parent.set(to, from);
+      changed = true;
+      state.operations++;
+      record(state, 'relax', to, () => [], `第 ${round} 輪：${from} → ${to} = ${next}`);
+    }
+    if (!changed) break;
+  }
+
+  const affected = new Set();
+  for (const { from, to, weight } of edges) {
+    if (state.distance.has(from) && state.distance.get(from) + weight < (state.distance.get(to) ?? Infinity)) {
+      affected.add(to);
+    }
+  }
+  const reachableNegativeCycle = affected.size > 0;
+  const pending = [...affected];
+  while (pending.length) {
+    for (const { to } of graph.neighbors(pending.pop())) {
+      if (affected.has(to)) continue;
+      affected.add(to);
+      pending.push(to);
+    }
+  }
+  const unreachableNegativeCycle = hasUnreachableCycle(graph, edges, state.distance);
+  const affectsGoal = affected.has(state.goal);
+  let status = affectsGoal ? 'negative-cycle' : 'ok';
+  if (reachableNegativeCycle && !affectsGoal) {
+    status = state.distance.has(state.goal) ? 'cycle-elsewhere' : 'unreachable-cycle-elsewhere';
+  }
+  for (const id of affected) {
+    state.distance.delete(id);
+    state.parent.delete(id);
+  }
+  const result = finish(graph, state, 'bellman-ford', status);
+  return { ...result, reachableNegativeCycle, unreachableNegativeCycle, affectsGoal, negativeCycleNodes: [...affected] };
+}

@@ -1,1 +1,1 @@
-{"name":"pathlab-shortest-path-visualizer","version":"1.0.0","type":"module","private":true,"scripts":{"start":"node scripts/serve.mjs","test":"node --test","validate":"node scripts/validate.mjs"}}
+{"name":"pathlab-shortest-path-visualizer","version":"1.1.0","type":"module","private":true,"scripts":{"start":"node scripts/serve.mjs","test":"node --test","validate":"node scripts/validate.mjs"}}

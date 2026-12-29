@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 const endpoint = 'http://127.0.0.1:9227';
 const liveUrl = process.env.PATHLAB_TEST_URL;
 const base = liveUrl || 'http://127.0.0.1:18089/';
@@ -8,6 +10,9 @@ if (!liveUrl) {
   await import('./serve.mjs');
 }
 const sitePath = new URL(base);
+const transfers = await mkdtemp(join(tmpdir(), 'pathlab-browser-'));
+const downloads = join(transfers, 'downloads');
+await mkdir(downloads);
 const target = await fetch(endpoint + '/json/new?about:blank', {method:'PUT'}).then(r => r.json());
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
@@ -52,10 +57,27 @@ async function screenshot(name) {
   const {data} = await call('Page.captureScreenshot',{format:'png'});
   await writeFile(new URL('../assets/screenshots/'+name+'.png',import.meta.url),Buffer.from(data,'base64'));
 }
+async function downloaded(name) {
+  for (let i = 0; i < 80; i++) {
+    try { return await readFile(join(downloads, name), 'utf8'); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  throw new Error('下載未完成：' + name);
+}
+async function importGridFile(file) {
+  const { root } = await call('DOM.getDocument');
+  const { nodeId } = await call('DOM.querySelector', { nodeId: root.nodeId, selector: '#file-input' });
+  await call('DOM.setFileInputFiles', { nodeId, files: [file] });
+}
+async function select(selector, value) {
+  await evaluate(`(() => { const control = document.querySelector(${JSON.stringify(selector)}); control.value = ${JSON.stringify(value)}; control.dispatchEvent(new Event('change', {bubbles:true})); })()`);
+}
 try {
   await call('Runtime.enable');
   await call('Page.enable');
   await call('Network.enable');
+  await call('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
   await call('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
   await call('Page.navigate',{url:base});
   await waitFor("!!document.querySelector('.hero')");
@@ -76,7 +98,7 @@ try {
   assert.equal(await evaluate("document.querySelector('.metrics div:nth-child(2) b').textContent"),'3');
   await screenshot('graph');
   await route('compare','#compare-run');
-  await evaluate("document.querySelector('#compare-mode').value='grid'");
+  await select('#compare-mode','grid');
   await click('#compare-run');
   assert.equal(await evaluate("document.querySelectorAll('tbody tr').length"),3);
   await screenshot('compare');
@@ -86,9 +108,53 @@ try {
   await route('about','#clear-all');
   await click('#theme');
   assert.equal(await evaluate("document.documentElement.dataset.theme"),'light');
+  await route('grid','.grid-map');
+  await click('#export-json');
+  const exported = JSON.parse(await downloaded('pathlab-grid.json'));
+  assert.equal(exported.schemaVersion, 1);
+  assert.equal(exported.cells[1], 'wall');
+  await evaluate("document.querySelector('#file-input').click = () => {}");
+  await click('#import-json');
+  const valid = join(transfers, 'roundtrip.json');
+  exported.start = 2;
+  await writeFile(valid, JSON.stringify(exported), 'utf8');
+  await importGridFile(valid);
+  await waitFor("document.querySelector('[data-index=\"2\"]').classList.contains('start')");
+  await click('#import-json');
+  const invalid = join(transfers, 'invalid.json');
+  await writeFile(invalid, '{bad}', 'utf8');
+  await importGridFile(invalid);
+  await waitFor("document.querySelector('#toast').textContent.includes('匯入失敗')");
+  await evaluate(`document.querySelector('[data-index="2"]').focus()`);
+  await call('Input.dispatchKeyEvent', { type:'keyDown', key:'ArrowRight', code:'ArrowRight' });
+  await call('Input.dispatchKeyEvent', { type:'keyUp', key:'ArrowRight', code:'ArrowRight' });
+  assert.equal(await evaluate('document.activeElement.dataset.index'), '3');
+  const point = await evaluate(`[2,3].map(index => { const r = document.querySelector('[data-index="' + index + '"]').getBoundingClientRect(); return {x:(r.x+r.width/2),y:(r.y+r.height/2)}; })`);
+  await call('Input.dispatchMouseEvent', { type:'mousePressed', button:'left', buttons:1, clickCount:1, ...point[0] });
+  await call('Input.dispatchMouseEvent', { type:'mouseMoved', button:'left', buttons:1, ...point[1] });
+  await call('Input.dispatchMouseEvent', { type:'mouseReleased', button:'left', buttons:0, clickCount:1, ...point[1] });
+  assert.equal(await evaluate("document.querySelector('.cell.start').dataset.index"), '3');
+  await route('graph','#graph-svg');
+  assert.equal(await evaluate("document.querySelector('#algorithm option[value=dijkstra]').disabled"), true);
+  const oldNodes = await evaluate("document.querySelectorAll('.node').length");
+  await click('#add-center');
+  assert.equal(await evaluate("document.querySelectorAll('.node').length"), oldNodes + 1);
+  await select('#tool','delete');
+  await evaluate("document.querySelector('[data-node=N1]').focus()");
+  await call('Input.dispatchKeyEvent', { type:'keyDown', key:'Enter', code:'Enter' });
+  await call('Input.dispatchKeyEvent', { type:'keyUp', key:'Enter', code:'Enter' });
+  assert.equal(await evaluate("document.querySelectorAll('.node').length"), oldNodes);
+  await route('compare','#compare-run');
+  await click('#compare-export');
+  assert.match(await downloaded('pathlab-comparison.csv'), /樣本序號/);
+  assert.ok(await evaluate("document.querySelector('#compare-archive').options.length > 1"));
   await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await route('grid','.grid-map');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true);
   assert.deepEqual(errors,[]);
-  console.log('Chrome：七頁導覽、網格繪製、單步與停止、負邊公認成本、比較、歷史、主題、390px 版面及 Console 通過');
-} catch (error) { console.error(await evaluate("document.body?.innerText"), errors); process.exitCode = 1; throw error; } finally { ws.close(); setTimeout(() => process.exit(process.exitCode || 0), 100); }
+  console.log('Chrome：七頁、重新整理、網格筆刷與端點拖曳、鍵盤、圖形增刪、負邊限制、播放、比較、歷史、下載、JSON 往返、無效 JSON、390px 版面與 Console 皆通過');
+} catch (error) { console.error(await evaluate("document.body?.innerText"), errors); process.exitCode = 1; throw error; } finally {
+  ws.close();
+  await rm(transfers, { recursive: true, force: true });
+  setTimeout(() => process.exit(process.exitCode || 0), 100);
+}
