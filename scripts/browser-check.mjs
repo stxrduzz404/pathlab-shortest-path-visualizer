@@ -169,7 +169,8 @@ try {
   assert.deepEqual(errors,[]);
   console.log('Chrome：八頁、案例雙畫面與負環、事件時間軸、堆積圖、指標圖表、JSON 往返、390px 版面及 Console 通過');
 } catch (error) { console.error(await evaluate("document.body?.innerText"), errors); process.exitCode = 1; throw error; } finally {
+  await call('Browser.setDownloadBehavior', { behavior: 'default' });
   ws.close();
-  await rm(transfers, { recursive: true, force: true });
+  await rm(transfers, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
   setTimeout(() => process.exit(process.exitCode || 0), 100);
 }

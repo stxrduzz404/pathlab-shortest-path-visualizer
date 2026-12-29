@@ -24,8 +24,8 @@ function resultCard(scene, data, result, side) {
       .replaceAll('url(#arrow)', `url(#arrow-${side})`)
       .replaceAll('tabindex="0" role="button"', '');
   return `<article class="panel case-result"><h3>${esc(names[result.algorithm])}</h3><p>${status}</p>
-    <div class="case-graphic">${graphic}</div>
-    <dl class="case-metrics"><div><dt>步數</dt><dd>${result.steps ?? '—'}</dd></div><div><dt>成本</dt><dd>${result.cost ?? '—'}</dd></div><div><dt>探索</dt><dd>${result.explored}</dd></div></dl></article>`;
+    <dl class="case-metrics"><div><dt>步數</dt><dd>${result.steps ?? '—'}</dd></div><div><dt>成本</dt><dd>${result.cost ?? '—'}</dd></div><div><dt>探索</dt><dd>${result.explored}</dd></div></dl>
+    <div class="case-graphic">${graphic}</div></article>`;
 }
 
 export function casePage(study) {
