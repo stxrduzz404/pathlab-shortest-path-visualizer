@@ -1,0 +1,14 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { Graph } from '../js/structures/graph.js'; import { bfs } from '../js/algorithms/bfs.js'; import { dfs } from '../js/algorithms/dfs.js'; import { dijkstra } from '../js/algorithms/dijkstra.js'; import { astar } from '../js/algorithms/astar.js'; import { greedy } from '../js/algorithms/greedy.js'; import { bellmanFord } from '../js/algorithms/bellman-ford.js';
+const graph = (edges, nodes = ['A','B','C','D']) => { const g = new Graph(true); nodes.forEach(n => g.addNode(n)); edges.forEach(e => g.addEdge(...e)); return g; };
+test('BFS 等權重最少步數', () => { const g = graph([['A','B',1],['B','D',1],['A','C',1],['C','D',1]]); assert.equal(bfs(g,'A','D').steps,2); });
+test('DFS 可達但不保證最佳', () => { const g = graph([['A','D',1],['A','B',1],['B','C',1],['C','D',1]]); assert.equal(dfs(g,'A','D').steps,3); assert.equal(bfs(g,'A','D').steps,1); });
+test('Dijkstra 加權成本與過期項目', () => { const g = graph([['A','B',10],['A','C',1],['C','B',1],['B','D',1],['C','D',20]]); assert.equal(dijkstra(g,'A','D').cost,3); });
+test('A* 與 Dijkstra 成本一致', () => { const g = graph([['A','B',3],['A','C',1],['C','B',1],['B','D',2]]); assert.equal(astar(g,'A','D').cost,dijkstra(g,'A','D').cost); });
+test('Greedy 可找到非最佳路徑', () => { const g = graph([['A','B',9],['B','D',1],['A','C',1],['C','D',1]]); const h = n => ({A:2,B:0,C:1,D:0})[n]; assert.equal(greedy(g,'A','D',h).cost,10); assert.equal(dijkstra(g,'A','D').cost,2); });
+test('Bellman-Ford 負邊', () => { const g = graph([['A','B',3],['A','C',7],['B','C',-4],['C','D',2]]); assert.equal(bellmanFord(g,'A','D').cost,1); assert.throws(() => dijkstra(g,'A','D')); assert.throws(() => astar(g,'A','D')); });
+test('負環影響終點', () => { const g = graph([['A','B',1],['B','C',-3],['C','B',1],['C','D',1]]); const r = bellmanFord(g,'A','D'); assert.equal(r.status,'negative-cycle'); assert.equal(r.cost,null); assert.equal(r.affectsGoal,true); });
+test('可達負環不影響終點', () => { const g = graph([['A','B',1],['B','C',-3],['C','B',1],['A','D',2]]); const r = bellmanFord(g,'A','D'); assert.equal(r.status,'cycle-elsewhere'); assert.equal(r.cost,2); });
+test('不可達負環不影響結果', () => { const g = graph([['A','D',2],['B','C',-3],['C','B',1]]); const r = bellmanFord(g,'A','D'); assert.equal(r.reachableNegativeCycle,false); assert.equal(r.cost,2); });
+test('起終點相同與不可達', () => { const g = graph([]); assert.equal(bfs(g,'A','A').cost,0); assert.equal(dijkstra(g,'A','D').status,'unreachable'); });
+test('無效節點與權重', () => { const g = graph([]); assert.throws(() => bfs(g,'X','D')); assert.throws(() => g.addEdge('A','B',Infinity)); });

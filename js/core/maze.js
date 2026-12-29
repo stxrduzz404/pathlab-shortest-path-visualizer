@@ -1,0 +1,3 @@
+import { randomGenerator } from './random.js';
+export function randomWalls(grid, seed = 42, density = .27) { const random = randomGenerator(seed); for (let i = 0; i < grid.cells.length; i++) if (i !== grid.start && i !== grid.goal) grid.cells[i] = random() < density ? 'wall' : 'road'; return grid; }
+export function maze(grid, seed = 42) { grid.cells.fill('road'); const random = randomGenerator(seed); for (let c = 3; c < grid.cols - 1; c += 4) { const gap = Math.floor(random() * grid.rows); for (let r = 0; r < grid.rows; r++) if (r !== gap) grid.cells[r * grid.cols + c] = 'wall'; } grid.cells[grid.start] = 'road'; grid.cells[grid.goal] = 'road'; return grid; }

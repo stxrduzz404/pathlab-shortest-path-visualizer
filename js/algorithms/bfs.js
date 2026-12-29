@@ -1,0 +1,3 @@
+import { Queue } from '../structures/queue.js';
+import { setup, record, finish } from '../core/path-utils.js';
+export function bfs(graph, start, goal, _heuristic, trace = true) { const s = setup(graph, start, goal, trace), q = new Queue(), seen = new Set([s.start]); q.enqueue(s.start); record(s, 'enqueue', s.start, () => q.values()); while (!q.isEmpty()) { const u = q.dequeue(); s.operations++; s.explored.add(u); record(s, 'visit', u, () => q.values(), 'Queue：先進先出'); if (u === s.goal) break; for (const { to, weight } of graph.neighbors(u)) if (!seen.has(to)) { seen.add(to); s.parent.set(to, u); s.distance.set(to, s.distance.get(u) + weight); q.enqueue(to); s.operations++; record(s, 'enqueue', to, () => q.values()); } } return finish(graph, s, 'bfs'); }
