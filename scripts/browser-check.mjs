@@ -82,6 +82,13 @@ try {
   await call('Page.navigate',{url:base});
   await waitFor("!!document.querySelector('.hero')");
   await screenshot('home');
+  await route('cases?id=terrain','.case-result');
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.case-metrics dd')].map(x => x.textContent)"), ['8','57','36','10','10','42']);
+  await screenshot('cases');
+  await route('cases?id=cycle','.case-result');
+  await waitFor("document.querySelector('.case-brief h2').textContent.includes('負環')");
+  assert.match(await evaluate("document.querySelectorAll('.case-result')[1].textContent"), /沒有有限最短成本/);
+  await screenshot('case-cycle');
   await route('grid','.grid-map');
   const firstLoad = await evaluate('performance.timeOrigin');
   await call('Page.reload', {ignoreCache:true});
@@ -90,6 +97,11 @@ try {
   assert.equal(await evaluate("document.querySelector('[data-index=\"1\"]').classList.contains('wall')"),true);
   await click('#run'); await click('#play'); await click('#step');
   assert.equal(await evaluate("+document.querySelector('progress').value > 0"),true);
+  await evaluate("document.querySelector('#timeline').value=20;document.querySelector('#timeline').dispatchEvent(new Event('input'))");
+  assert.equal(await evaluate("+document.querySelector('progress').value"),20);
+  assert.ok(await evaluate("!!document.querySelector('.heap-tree')"));
+  await click('#back-step');
+  assert.equal(await evaluate("+document.querySelector('progress').value"),19);
   await screenshot('grid');
   await click('#stop');
   await route('graph','#graph-svg');
@@ -100,7 +112,10 @@ try {
   await route('compare','#compare-run');
   await select('#compare-mode','grid');
   await click('#compare-run');
-  assert.equal(await evaluate("document.querySelectorAll('tbody tr').length"),3);
+  assert.equal(await evaluate("document.querySelectorAll('#comparison-results > .table-wrap tbody tr').length"),3);
+  await select('#chart-metric','cost');
+  assert.match(await evaluate("document.querySelector('#metric-chart [aria-label]').getAttribute('aria-label')"), /路徑總成本/);
+  await evaluate("document.querySelector('.sample-summary').open = true");
   await screenshot('compare');
   await route('learn','.load-lesson');
   await route('history','#history-export');
@@ -152,7 +167,7 @@ try {
   await route('grid','.grid-map');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true);
   assert.deepEqual(errors,[]);
-  console.log('Chrome：七頁、重新整理、網格筆刷與端點拖曳、鍵盤、圖形增刪、負邊限制、播放、比較、歷史、下載、JSON 往返、無效 JSON、390px 版面與 Console 皆通過');
+  console.log('Chrome：八頁、案例雙畫面與負環、事件時間軸、堆積圖、指標圖表、JSON 往返、390px 版面及 Console 通過');
 } catch (error) { console.error(await evaluate("document.body?.innerText"), errors); process.exitCode = 1; throw error; } finally {
   ws.close();
   await rm(transfers, { recursive: true, force: true });

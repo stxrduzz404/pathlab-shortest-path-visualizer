@@ -2,9 +2,9 @@
 
 導航、網路與配送要在地形、障礙、方向及成本限制下找路徑。PathLab 讓使用者在同一張地圖觀察搜尋順序，並用可重現實驗回答「最少步數是否等於最低成本」。
 
-![網格實驗室實際畫面](assets/screenshots/grid.png)
+![案例研究室實際畫面](assets/screenshots/cases.png)
 
-[首頁截圖](assets/screenshots/home.png) · [自由圖形截圖](assets/screenshots/graph.png) · [效能比較截圖](assets/screenshots/compare.png)
+[首頁截圖](assets/screenshots/home.png) · [網格實驗室截圖](assets/screenshots/grid.png) · [負環案例截圖](assets/screenshots/case-cycle.png) · [自由圖形截圖](assets/screenshots/graph.png) · [效能比較截圖](assets/screenshots/compare.png)
 
 | 演算法 | 選擇規則 | 最佳解 |
 |---|---|---|
@@ -40,7 +40,7 @@ flowchart TD
 
 從專案根目錄執行 `node scripts/serve.mjs`（或 `npm start`），開啟 [本機網站](http://localhost:8080/)。若連接埠被佔用，在 PowerShell 執行 `$env:PORT=8081` 後重開伺服器。可執行 `node --test` 與 `node scripts/validate.mjs`。
 
-選擇場景並執行搜尋，在右側查看資料結構。用效能比較選至少兩種演算法，使用相同輸入與多次計時。操作細節見[使用指南](docs/USER_GUIDE.md)，測試與限制見[測試報告](docs/TEST_REPORT.md)。
+新版 1.2.0 提供[六個案例研究](https://stxrduzz404.github.io/pathlab-shortest-path-visualizer/#cases)，可將真實搜尋結果並排。選擇場景並執行搜尋，在右側查看最小堆樹與其他資料結構。用時間軸前後跳轉，或在比較頁切換五種指標與檢視計時樣本摘要。用效能比較選至少兩種演算法，使用相同輸入與多次計時。操作細節見[使用指南](docs/USER_GUIDE.md)，測試與限制見[測試報告](docs/TEST_REPORT.md)。
 
 ```text
 index.html
@@ -57,7 +57,7 @@ scripts/               本機伺服器與驗證
 docs/                  技術與操作文件
 ```
 
-27 項 Node 測試通過，涵蓋 18 個場景、最大網格與固定種子對照。Chrome 實際驗證七頁、端點拖曳、鍵盤、JSON 往返、CSV 下載及 390px 版面。未記錄未處理的 JavaScript 錯誤。詳見[驗收清單](docs/ACCEPTANCE.md)。比較實驗見[原始 CSV](docs/experiment-results.csv)，可執行 `node scripts/experiment.mjs` 重測。
+29 項 Node 測試通過，涵蓋 18 個場景、最大網格與固定種子對照。Chrome 實際驗證七頁、端點拖曳、鍵盤、JSON 往返、CSV 下載及 390px 版面。未記錄未處理的 JavaScript 錯誤。詳見[驗收清單](docs/ACCEPTANCE.md)。比較實驗見[原始 CSV](docs/experiment-results.csv)，可執行 `node scripts/experiment.mjs` 重測。
 
 [開啟 GitHub Pages](https://stxrduzz404.github.io/pathlab-shortest-path-visualizer/)。已在 Chrome 驗證公開頁面、七頁導覽及網格實驗室重新整理。發布方法見[部署文件](docs/DEPLOYMENT.md)。
 

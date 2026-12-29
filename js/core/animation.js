@@ -6,5 +6,13 @@ export class AnimationPlayer {
   pause() { clearInterval(this.timer); this.timer = null; this.onState(this); }
   stop() { this.pause(); this.events = []; this.index = 0; this.onState(this); }
   replay() { this.pause(); this.index = 0; this.play(); }
+  seek(frameNumber) {
+    if (!this.events.length || !Number.isInteger(frameNumber)) return;
+    this.pause();
+    const next = Math.max(1, Math.min(this.events.length, frameNumber));
+    this.index = next;
+    this.onFrame(this.events[next - 1], next - 1, this.events.length);
+    this.onState(this);
+  }
   setSpeed(ms) { this.speed = ms; if (this.timer) { this.pause(); this.play(); } }
 }

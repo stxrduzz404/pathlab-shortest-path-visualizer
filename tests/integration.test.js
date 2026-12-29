@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AnimationPlayer } from '../js/core/animation.js';
+import { caseStudies, evaluateCase, getCase } from '../js/core/case-study.js';
 import { benchmark, runAlgorithm } from '../js/core/benchmark.js';
 import { createGrid, gridGraph, gridHeuristic } from '../js/core/grid.js';
 import { branchingMaze, randomWalls } from '../js/core/maze.js';
@@ -100,4 +101,30 @@ test('動畫可單步、停止與重新載入，不會越界讀取', () => {
   player.step();
   assert.deepEqual(frames, ['a','b','c']);
   assert.equal(player.timer, null);
+});
+
+test('研究案例由實際搜尋產生，最低成本與無有限最短路徑皆可驗證', () => {
+  assert.equal(caseStudies.length, 6);
+  const terrain = evaluateCase(getCase('terrain'));
+  assert.deepEqual([terrain.left.steps, terrain.left.cost, terrain.right.steps, terrain.right.cost], [8, 57, 10, 10]);
+  const heuristic = evaluateCase(getCase('heuristic'));
+  assert.equal(heuristic.left.cost, heuristic.right.cost);
+  assert.ok(heuristic.right.explored < heuristic.left.explored);
+  const cycle = evaluateCase(getCase('cycle'));
+  assert.equal(cycle.left.found, true);
+  assert.equal(cycle.right.affectsGoal, true);
+  assert.equal(cycle.right.cost, null);
+  const negative = evaluateCase(getCase('negative'));
+  assert.ok(negative.right.cost < negative.left.cost);
+});
+
+test('事件時間軸可回看、跳到結尾，並從選定畫面繼續', () => {
+  const frames = [];
+  const player = new AnimationPlayer(frame => frames.push(frame), () => {});
+  player.load(['建立', '探索', '完成']);
+  player.seek(99);
+  player.seek(-7);
+  player.step();
+  assert.deepEqual(frames, ['完成', '建立', '探索']);
+  assert.equal(player.index, 2);
 });
