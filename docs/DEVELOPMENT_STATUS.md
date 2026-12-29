@@ -6,6 +6,6 @@
 - Phase 4–5：比較、教學、紀錄、深淺主題與回應式版面已接通。
 - Phase 6：Node 20 項通過，Chrome 自動操作通過。實體手機觸控、人工逐項操作及完整下載流程未驗證。
 - Phase 7：文件與實測數據在本專案，含作者資訊的報告及交付檔案在同層獨立繳交目錄。
-- Phase 8：本機版本已準備發布。GitHub CLI 不可用，遠端發布與 Pages 驗證待完成。
+- Phase 8：已使用指定 GitHub 帳號建立公開儲存庫、推送 main，並從 main 根目錄部署 Pages。公開資源 HTTP 與 Chrome 操作檢查已通過。繳交網址資料與 ZIP 在本機繳交目錄。
 
-已知限制見 README 與 TEST_REPORT。續作先完成手動裝置驗收，再依 DEPLOYMENT 發布並更新繳交網址。
+已知限制見 README 與 TEST_REPORT。日後更新網站可依 DEPLOYMENT 重新驗證。實體裝置與完整人工操作仍待驗證。

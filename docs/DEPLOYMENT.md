@@ -4,4 +4,4 @@
 
 在 GitHub 選該儲存庫 → Settings → Pages → Deploy from a branch → main → / (root) → Save。等待 Pages 工作流程完成，實際開啟首頁與 #grid，重新整理並確認資源可載入。參照 [GitHub Pages 官方發布說明](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
 
-預定儲存庫為 https://github.com/stxrduzz404/pathlab-shortest-path-visualizer 。正式 PDF 與交付 ZIP 在本機相鄰資料夾。
+[公開儲存庫](https://github.com/stxrduzz404/pathlab-shortest-path-visualizer)已從 `main` 根目錄發布至 [GitHub Pages](https://stxrduzz404.github.io/pathlab-shortest-path-visualizer/)。首頁與 JavaScript、CSS 入口均回傳 HTTP 200。Chrome 已驗證子路徑下的七頁導覽、網格實驗室重新整理與實際搜尋。正式 PDF 與交付 ZIP 在本機相鄰資料夾。

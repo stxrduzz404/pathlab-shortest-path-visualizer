@@ -59,7 +59,7 @@ docs/                  技術與操作文件
 
 20 項 Node 測試通過。Chrome 自動操作涵蓋七頁與核心流程，未記錄未處理的 JavaScript 錯誤。
 
-[預定 GitHub Pages](https://stxrduzz404.github.io/pathlab-shortest-path-visualizer/) 尚未部署驗證。發布方法見[部署文件](docs/DEPLOYMENT.md)。
+[開啟 GitHub Pages](https://stxrduzz404.github.io/pathlab-shortest-path-visualizer/)。已在 Chrome 驗證公開頁面、七頁導覽及網格實驗室重新整理。發布方法見[部署文件](docs/DEPLOYMENT.md)。
 
 自由圖形預設 h=0。Bellman-Ford 網格上限為 500 個可通行格。動畫最多保留 2,500 筆事件。未來可加入 Web Worker、完整事件增量回放與更完整的鍵盤圖形編輯。
 
